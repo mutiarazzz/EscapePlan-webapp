@@ -47,6 +47,9 @@ RENTANG_HARGA = {
 }
 HARGA_DEFAULT_MODEL = 50_000  # dipakai jika user tidak memilih rentang harga
 
+# pilihan lokasi di halaman web -> jarak (km) yang dipakai model; "bebas" = median kategori
+WEB_JARAK = {"dekat": 3.0, "sedang": 10.0, "jauh": 35.0}
+
 
 class Recommender:
     def __init__(self, art_dir: Path = ART_DIR):
@@ -93,34 +96,67 @@ class Recommender:
             return HARGA_DEFAULT_MODEL
         return max(RENTANG_HARGA[r][2] for r in rentang)
 
-    def count_in_range(self, rentang, city=None) -> int:
+    def count_in_range(self, rentang, city=None, category=None) -> int:
         d = self.df if not city else self.df[self.df["City"] == city]
+        if category:
+            d = d[d["Category"] == category]
         return int(self.price_mask(d["Price"], rentang).sum())
 
     def user_vector(self, category, rentang, jarak_label):
         return self._features([self.model_price(rentang)], [JARAK_OPSI[jarak_label][0]], [category])
 
     # ---------- rekomendasi berdasarkan preferensi ----------
+    def nearest_cluster(self, x_user, category) -> int:
+        """K-Means: klaster terdekat di antara klaster yang memang berisi kategori ini
+        (mis. "Pusat Perbelanjaan + Jauh" tidak dipaksa masuk segmen alam pinggiran)."""
+        d_centroid = self.model.transform(x_user)[0]
+        share = self.df.loc[self.df["Category"] == category, "Cluster"].value_counts(normalize=True)
+        valid = sorted(share[share >= 0.10].index)  # abaikan klaster yang cuma berisi 1-2 tempat "nyasar"
+        return int(min(valid, key=lambda c: d_centroid[c])) if valid else int(np.argmin(d_centroid))
+
+    def web_payload(self) -> dict:
+        """Data untuk halaman web: destinasi + vektor fitur, dan hasil model untuk setiap kombinasi
+        pilihan user (kategori x harga x lokasi). Halaman web memakai hasil prediksi K-Means ini
+        apa adanya; JavaScript hanya menghitung kemiripan dan menyusun paket."""
+        d = self.df
+        rows = [dict(id=int(r.Place_Id), n=r.Place_Name, c=r.Category, k=r.City, p=int(r.Price),
+                     r=float(r.Rating), j=round(float(r.Jarak_Pusat_Kota_km), 1), cl=int(r.Cluster),
+                     la=round(float(r.Lat), 5), lo=round(float(r.Long), 5), d=str(r.Description).strip(),
+                     x=np.round(self.X[i], 4).tolist())
+                for i, r in enumerate(d.itertuples())]
+        price_values = sorted({v[2] for v in RENTANG_HARGA.values()} | {HARGA_DEFAULT_MODEL})
+        combos = {}
+        for cat in self.categories:
+            dist_values = {**WEB_JARAK, "bebas": float(d.loc[d["Category"] == cat, "Jarak_Pusat_Kota_km"].median())}
+            for pv in price_values:
+                for dk, dv in dist_values.items():
+                    x = self._features([pv], [dv], [cat])
+                    combos[f"{cat}|{int(pv)}|{dk}"] = {"cl": self.nearest_cluster(x, cat),
+                                                       "x": np.round(x[0], 4).tolist()}
+        clusters = {int(k): {"label": v[0], "desc": v[1]} for k, v in CLUSTER_INFO.items()}
+        return {"rows": rows, "clusters": clusters, "combos": combos}
+
     def recommend(self, category, rentang, jarak_label, city=None, min_rating=0.0, top_n=10):
         x_user = self.user_vector(category, rentang, jarak_label)
-        cluster = int(self.model.predict(x_user)[0])
+        cluster = self.nearest_cluster(x_user, category)
         _, j_lo, j_hi = JARAK_OPSI[jarak_label]
 
         df = self.df.copy()
         df["Jarak_Fitur"] = np.linalg.norm(self.X - x_user, axis=1)
-        mask = self.price_mask(df["Price"], rentang) & (df["Rating"] >= min_rating)
+        # kategori = pilihan eksplisit user -> filter wajib (bukan sekadar input klaster)
+        mask = (self.price_mask(df["Price"], rentang) & (df["Rating"] >= min_rating)
+                & (df["Category"] == category))
         if city:
             mask &= df["City"] == city
         cand = df[mask].copy()
 
         # skor: 60% rating + 40% kemiripan fitur (dinormalisasi 0..1)
-        if not cand.empty:
-            sim = 1 - cand["Jarak_Fitur"] / (cand["Jarak_Fitur"].max() or 1)
-            cand["Skor"] = (0.6 * (cand["Rating"] - 3.0) / 2.0 + 0.4 * sim).round(3)
+        sim = 1 - cand["Jarak_Fitur"] / (cand["Jarak_Fitur"].max() or 1) if not cand.empty else 0.0
+        cand["Skor"] = (0.6 * (cand["Rating"] - 3.0) / 2.0 + 0.4 * sim).round(3)
 
         result = cand[cand["Cluster"] == cluster].sort_values("Skor", ascending=False).head(top_n)
         n_fallback = 0
-        if len(result) < top_n:  # lengkapi dari klaster lain yang paling mirip
+        if len(result) < top_n:  # lengkapi dari klaster lain (kategori & kota tetap sama)
             extra = cand[cand["Cluster"] != cluster].sort_values(["Jarak_Fitur", "Rating"], ascending=[True, False])
             extra = extra.head(top_n - len(result))
             n_fallback = len(extra)
@@ -129,6 +165,7 @@ class Recommender:
         result["Alasan"] = [self._reason(r, category, j_lo, j_hi, cluster) for _, r in result.iterrows()]
         pc = self.pca.transform(x_user)[0]
         return {"cluster": cluster, "hasil": result, "n_fallback": n_fallback, "user_pc": pc,
+                "category": category, "city": city, "top_n": top_n,
                 "user_price": self.model_price(rentang), "user_jarak": JARAK_OPSI[jarak_label][0]}
 
     @staticmethod

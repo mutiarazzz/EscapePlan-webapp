@@ -4,13 +4,21 @@ Deploy model clustering (K-Means, k = 8) dari notebook Tahap 3 menjadi web app S
 
 ## Struktur
 ```
-app.py              # UI Streamlit (Rekomendasi, Destinasi Serupa, Profil Klaster, Tentang Model)
-recommender.py      # Logika rekomendasi (memuat model .joblib, prediksi klaster, ranking)
+app.py              # Streamlit: halaman utama (memuat web/index.html) + halaman /tentang-model (grafik segmen)
+web/index.html      # Tampilan web: intro, formulir preferensi, hasil, detail destinasi, paket trip
+recommender.py      # Logika model (memuat .joblib, prediksi klaster K-Means, ekspor hasil model ke web)
+.streamlit/         # Tema warna (tosca nusantara)
 train_model.py      # Membuat ulang artefak model dari dataset Kaggle (replika notebook)
 artifacts/          # Model .joblib + CSV hasil clustering (dipakai app)
 data/               # Dataset mentah dari Kaggle
 requirements.txt
 ```
+
+## Cara kerja singkat
+Saat app dibuka, `recommender.py` menjalankan model K-Means untuk setiap kombinasi pilihan user
+(gaya liburan × rentang harga × lokasi) dan mengirim hasilnya bersama data destinasi ke `web/index.html`.
+Halaman web lalu menyaring, mengurutkan (60% rating + 40% kemiripan fitur), dan menyusun paket trip.
+Foto destinasi diambil dari Wikimedia Commons; tempat tanpa foto sendiri diberi label "Foto ilustrasi".
 
 ## Menjalankan lokal
 ```bash
