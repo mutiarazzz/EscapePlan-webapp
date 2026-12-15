@@ -590,6 +590,11 @@ function route(){
   if(v==="plan")drawWizard();if(v==="hasil")drawResults();
 }
 addEventListener("hashchange",route);route();
+/* Di dalam Streamlit halaman ini berjalan sebagai iframe srcdoc: link "#..." akan terbaca sebagai alamat
+   halaman Streamlit dan membuka ulang iframe dalam keadaan kosong. Karena itu link "#" ditangani di sini. */
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();
+  const h=a.getAttribute("href");if(h.startsWith("#/")){if(location.hash===h)route();else location.hash=h}
+  else{const t=document.getElementById(h.slice(1));if(t)t.scrollIntoView({behavior:"smooth"})}},true);
 /* Halaman "Tentang model" adalah halaman Streamlit terpisah (grafik segmen klaster). */
 $("aboutModel").onclick=()=>{let base;try{base=window.parent.location.origin+"/"}catch(e){base="/"}window.open(base+"tentang-model","_blank","noopener")};
 
