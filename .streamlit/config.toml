@@ -1,13 +1,13 @@
 [theme]
 base = "light"
-primaryColor = "#2F5D50"
-backgroundColor = "#F6F1E7"
-secondaryBackgroundColor = "#EFE7D8"
-textColor = "#2E2A24"
+primaryColor = "#08807F"
+backgroundColor = "#F5FBFB"
+secondaryBackgroundColor = "#E6F4F3"
+textColor = "#023047"
 font = "sans-serif"
-headingFont = "serif"
-borderColor = "#E2D8C6"
-baseRadius = "0.5rem"
+headingFont = "sans-serif"
+borderColor = "#DCE8EA"
+baseRadius = "0.75rem"
 
 [browser]
 gatherUsageStats = false
