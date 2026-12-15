@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EscapePlan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{--muted:#4F6272;--line:#DCE8EA;--paper:#fff;--r:16px;--danger:#C8371F;
+  --primary:#08807F;--deep:#066563;--accent:#FFB703;--on-accent:#3D2A00;--soft:#DDF4F2;--bg:#F5FBFB;--ink:#023047;--sun:#FFB703;--sun-ink:#5A3D00}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+.leaflet-container img{max-width:none!important}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+.view{display:none}.view.on{display:block}
+.foot{border-top:1px solid var(--line);padding:36px 0 44px;font-size:13px;color:var(--muted)}
+.foot .wrap{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}
+.foot b{display:block;color:var(--ink);font-size:14px;margin-bottom:6px}
+.foot button{border:0;background:none;padding:0;color:var(--primary);font-weight:700;cursor:pointer;font-size:13px}
+@media (max-width:760px){.foot .wrap{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;font-weight:700;cursor:pointer;padding:14px 26px;font-size:16px;transition:transform .15s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn-p{background:var(--primary);color:#fff}.btn-p:hover{background:var(--deep)}
+.btn-a{background:var(--accent);color:var(--on-accent)}
+.btn-g{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.55)}
+.btn-o{background:var(--paper);border:1.5px solid var(--line);color:var(--ink)}
+.btn-o:hover{border-color:var(--primary)}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.3px}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--primary);display:grid;place-items:center}
+.steps-mini{display:flex;gap:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.steps-mini span{padding:6px 12px;border-radius:999px}
+.steps-mini span.on{background:var(--soft);color:var(--deep)}
+
+/* ---------- intro ---------- */
+.intro{position:relative;height:100vh;min-height:640px;color:#fff;overflow:hidden}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease}
+.slide.on{opacity:1}
+.slide img{width:100%;height:100%;object-fit:cover;animation:kb 12s ease-out forwards}
+@keyframes kb{from{transform:scale(1.08)}to{transform:scale(1)}}
+.intro::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,18,32,.72) 0%,rgba(6,18,32,.35) 45%,rgba(6,18,32,.05) 75%),linear-gradient(0deg,rgba(6,18,32,.55),transparent 40%)}
+.intro-nav{position:absolute;inset:0 0 auto;z-index:3}
+.intro-nav .wrap{display:flex;justify-content:space-between;align-items:center;height:80px}
+.intro-nav .logo i{background:#fff}
+.intro-body{position:absolute;z-index:3;left:0;right:0;top:50%;transform:translateY(-50%)}
+.intro h1{font-size:clamp(56px,8.6vw,128px);line-height:.92;letter-spacing:-.045em;font-weight:800;margin:0 0 22px;max-width:900px}
+.intro p{font-size:19px;max-width:520px;margin:0 0 32px;opacity:.92}
+.intro .cta{display:flex;gap:12px;flex-wrap:wrap}
+.intro-foot{position:absolute;z-index:3;left:0;right:0;bottom:30px}
+.intro-foot .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.istats{display:flex;gap:40px}
+.istats b{display:block;font-size:34px;letter-spacing:-1px;line-height:1}
+.istats span{font-size:13px;opacity:.8}
+.dots{display:flex;gap:8px;align-items:center;font-size:12px}
+.dots button{width:34px;height:4px;border-radius:4px;border:0;background:rgba(255,255,255,.35);cursor:pointer;padding:0}
+.dots button.on{background:#fff}
+.caption{font-size:12px;opacity:.85;margin-right:10px}
+
+.how{padding:96px 0}
+.h2{font-size:clamp(32px,3.6vw,46px);letter-spacing:-1.4px;line-height:1.05;margin:0 0 12px;font-weight:800}
+.lead{color:var(--muted);max-width:560px;margin:0 0 36px}
+.howgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.howcard{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:26px}
+.howcard .n{width:40px;height:40px;border-radius:12px;background:var(--soft);color:var(--deep);display:grid;place-items:center;font-weight:800;margin-bottom:18px}
+.howcard h3{margin:0 0 8px;font-size:21px;letter-spacing:-.4px}
+.howcard p{margin:0;color:var(--muted);font-size:15px}
+.citystrip{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:56px}
+.cs{position:relative;border-radius:18px;overflow:hidden;height:260px;color:#fff;cursor:pointer}
+.cs img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.cs:hover img{transform:scale(1.06)}
+.cs::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,18,32,.75),transparent 55%)}
+.cs div{position:absolute;left:16px;bottom:14px;z-index:2}
+.cs b{font-size:24px;letter-spacing:-.6px;display:block;line-height:1.1}
+.cs span{font-size:13px;opacity:.85}
+.band{margin-top:80px;border-radius:28px;background:var(--deep);color:#fff;padding:48px;display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap}
+.band h3{font-size:32px;letter-spacing:-1px;margin:0 0 6px;line-height:1.1}
+.band p{margin:0;opacity:.8;max-width:520px}
+
+/* ---------- wizard ---------- */
+.wiz{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:40px;padding:40px 0 80px;align-items:start}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:28px;margin-bottom:20px}
+.q-h{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}
+.q-h .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.q-h h2{margin:2px 0 2px;font-size:22px;letter-spacing:-.5px}
+.q-h p{margin:0;color:var(--muted);font-size:14px}
+.cityopts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.copt{position:relative;border-radius:14px;overflow:hidden;height:130px;cursor:pointer;border:3px solid transparent;color:#fff;padding:0;background:none}
+.copt img{width:100%;height:100%;object-fit:cover}
+.copt::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,18,32,.7),transparent 60%)}
+.copt span{position:absolute;left:10px;bottom:8px;z-index:2;font-weight:700;font-size:15px}
+.copt.on{border-color:var(--primary)}
+.copt.on::before{content:"✓";position:absolute;right:8px;top:8px;z-index:3;width:26px;height:26px;border-radius:50%;background:var(--primary);display:grid;place-items:center;font-size:14px;font-weight:800}
+.catopts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cat{display:flex;gap:12px;align-items:center;padding:10px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;background:var(--paper);text-align:left}
+.cat img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none}
+.cat b{display:block;font-size:15px}
+.cat small{color:var(--muted);font-size:12px}
+.cat.on{border-color:var(--primary);background:var(--soft)}
+.cat{position:relative;padding-right:40px}
+.cat::after{content:"";position:absolute;right:12px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:7px;border:2px solid var(--line);background:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
+.cat.on::after{content:"✓";background:var(--primary);border-color:var(--primary)}
+.selcount{font-size:13px;font-weight:700;color:var(--deep);background:var(--soft);border-radius:999px;padding:4px 12px;margin-left:auto;align-self:center;white-space:nowrap}
+.catf{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.catf button{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted)}
+.catf button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.mix{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 8px}
+.mix span{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--soft);color:var(--deep)}
+.segs-l{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.segs-l span{font-size:12px;font-weight:700;background:var(--soft);color:var(--deep);border-radius:999px;padding:4px 10px}
+.pkg.custom{border-style:dashed;background:var(--bg)}
+.sub-l{font-size:14px;font-weight:700;margin:18px 0 8px}
+.sub-l:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.stepper{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;background:var(--paper)}
+.stepper button{border:0;background:none;width:42px;height:42px;font-size:20px;cursor:pointer}
+.stepper span{min-width:34px;text-align:center;font-weight:800;font-size:17px}
+.money{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--paper);height:46px}
+.money span{color:var(--muted);font-weight:600;margin-right:6px}
+.money input{border:0;outline:0;font-weight:800;font-size:17px;width:100%;background:transparent}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.err{color:var(--danger);font-size:13px;font-weight:600;margin-top:10px;display:none}
+.err.on{display:block}
+.sum{position:sticky;top:92px;background:var(--paper);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.sum .ph{height:170px;position:relative}
+.sum .ph img{width:100%;height:100%;object-fit:cover}
+.sum .ph b{position:absolute;left:18px;bottom:12px;color:#fff;font-size:30px;letter-spacing:-1px;z-index:2}
+.sum .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,18,32,.6),transparent 60%)}
+.sum-b{padding:20px}
+.sum-row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.sum-row span{color:var(--muted)}
+.sum-row b{text-align:right;font-weight:700}
+.live{margin:16px 0;padding:12px 14px;border-radius:12px;background:var(--soft);color:var(--deep);font-size:14px;font-weight:600}
+.sum .btn{width:100%}
+
+/* loading */
+.loading{position:fixed;inset:0;z-index:90;background:rgba(246,250,252,.92);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center}
+.loading.on{display:flex}
+.lbox{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:32px 36px;width:min(420px,90vw)}
+.lbox h3{margin:0 0 16px;font-size:20px}
+.lstep{display:flex;gap:12px;align-items:center;font-size:15px;padding:6px 0;color:var(--muted)}
+.lstep i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-style:normal;font-size:12px}
+.lstep.run i{border-color:var(--primary);border-top-color:transparent;animation:spin .8s linear infinite}
+.lstep.done{color:var(--ink)}
+.lstep.done i{background:var(--primary);border-color:var(--primary);color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- results ---------- */
+.rhead{position:relative;height:300px;color:#fff;overflow:hidden}
+.rhead img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rhead::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,18,32,.78),rgba(6,18,32,.2))}
+.rhead .wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:28px}
+.rhead small{font-size:14px;opacity:.85}
+.rhead h1{margin:2px 0 14px;font-size:clamp(44px,6vw,80px);letter-spacing:-.04em;line-height:.95}
+.qchips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qchips span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;backdrop-filter:blur(6px)}
+.qchips button{background:#fff;color:var(--ink);border:0;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.segb{display:flex;gap:16px;align-items:center;background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--primary);border-radius:0;padding:16px 20px;margin:26px 0 18px}
+.segb b{font-size:16px}.segb p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.tools{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.tools .count{font-size:15px;color:var(--muted)}.tools .count b{color:var(--ink)}
+.seg-t{margin-left:auto;display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg-t button{border:0;background:none;border-radius:999px;padding:7px 16px;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted)}
+.seg-t button.on{background:var(--ink);color:#fff}
+.sel{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px}
+.rlayout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start;padding-bottom:80px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:border-color .2s}
+.card:hover{border-color:var(--primary)}
+.card .ph{position:relative;aspect-ratio:4/3;overflow:hidden;background:#dfe7ee}
+.card .ph img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.card:hover .ph img{transform:scale(1.05)}
+.price{position:absolute;left:10px;top:10px;background:var(--paper);font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px}
+.price.free{background:var(--sun);color:var(--sun-ink)}
+.rank{position:absolute;right:10px;top:10px;background:var(--primary);color:#fff;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px}
+.illus{position:absolute;left:10px;bottom:8px;font-size:11px;font-weight:600;color:#fff;background:rgba(6,18,32,.55);padding:2px 8px;border-radius:6px}
+.cb{padding:12px 14px 14px;display:flex;flex-direction:column;flex:1}
+.cb h4{margin:0 0 4px;font-size:16px;letter-spacing:-.3px;line-height:1.3}
+.meta{font-size:12px;color:var(--muted);font-weight:500}
+.stars{color:#E8A400;font-weight:800}
+.why{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 12px}
+.why span{font-size:11px;font-weight:700;background:var(--soft);color:var(--deep);border-radius:6px;padding:2px 7px}
+.add{margin-top:auto;border:1.5px solid var(--primary);background:transparent;color:var(--primary);border-radius:999px;padding:8px;font-weight:700;font-size:13px;cursor:pointer}
+.add.on{background:var(--primary);color:#fff}
+#rmap{height:640px;border-radius:var(--r);border:1px solid var(--line)}
+
+.side{position:sticky;top:88px;background:var(--paper);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:14px;font-weight:700;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--primary)}
+.sideb{padding:18px;max-height:calc(100vh - 170px);overflow:auto}
+.bud{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);background:var(--bg);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.bud b{color:var(--ink);font-size:14px}
+.pkg{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.pkg.best{border-color:var(--primary)}
+.pkg-h{display:flex;justify-content:space-between;align-items:baseline}
+.pkg-h b{font-size:16px}
+.pkg-h em{font-style:normal;font-size:11px;font-weight:800;background:var(--soft);color:var(--deep);padding:2px 8px;border-radius:999px}
+.pkg p{margin:2px 0 8px;font-size:12px;color:var(--muted)}
+.pkg ol{margin:0 0 10px;padding-left:18px;font-size:13px}
+.pkg ol li{padding:1px 0}
+.pkg-f{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--line);padding-top:10px}
+.pkg-f div{font-size:12px;color:var(--muted)}
+.pkg-f div b{display:block;font-size:17px;color:var(--ink)}
+.pkg-f button{border:0;background:var(--primary);color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.mine-i{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.mine-i small{color:var(--muted)}
+.mine-i button{border:0;background:none;color:var(--muted);cursor:pointer}
+.bar{height:10px;border-radius:999px;background:var(--bg);overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;background:var(--primary);transition:width .3s}
+.bar.over i{background:var(--danger)}
+.tot{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.tot b{display:block;font-size:20px;color:var(--ink)}
+.note{font-size:12px;color:var(--muted);background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:12px}
+.empty{font-size:14px;color:var(--muted);padding:8px 0}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(6,18,32,.5);z-index:80;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100vw);background:var(--paper);z-index:81;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dscroll{overflow:auto;flex:1}
+.dph{position:relative;height:320px}
+.dph img{width:100%;height:100%;object-fit:cover}
+.dclose{position:absolute;right:16px;top:16px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;font-size:18px;cursor:pointer;z-index:2}
+.dbody{padding:24px 28px 28px}
+.dtags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.dtags span{font-size:12px;font-weight:700;background:var(--soft);color:var(--deep);padding:4px 10px;border-radius:999px}
+.dbody h2{margin:0 0 4px;font-size:32px;letter-spacing:-1px;line-height:1.1}
+.dstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}
+.dstats div{background:var(--bg);border-radius:14px;padding:12px}
+.dstats span{display:block;font-size:12px;color:var(--muted)}
+.dstats b{font-size:17px}
+.dbody h3{font-size:17px;margin:24px 0 8px}
+.ddesc{color:#33404F;font-size:15px;line-height:1.75;white-space:pre-line}
+.more-t{border:0;background:none;color:var(--primary);font-weight:700;cursor:pointer;padding:0;margin-top:6px}
+.reasons{margin:0;padding:0;list-style:none}
+.reasons li{display:flex;gap:10px;padding:5px 0;font-size:14px}
+.reasons li::before{content:"✓";color:var(--primary);font-weight:800}
+#dmap{height:200px;border-radius:14px;border:1px solid var(--line)}
+.coord{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:8px}
+.coord a{color:var(--primary);font-weight:700}
+.sim{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sim .card .cb{padding:8px 10px 10px}
+.sim .card h4{font-size:13px}
+.dfoot{border-top:1px solid var(--line);padding:14px 28px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dfoot small{color:var(--muted)}
+.dfoot b{font-size:20px;display:block}
+
+@media (max-width:1000px){
+  .wiz,.rlayout{grid-template-columns:1fr}.sum,.side{position:static}
+  .cityopts{grid-template-columns:repeat(3,1fr)}.catopts{grid-template-columns:1fr 1fr}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .howgrid{grid-template-columns:1fr}.citystrip{grid-template-columns:repeat(2,1fr)}
+  .steps-mini{display:none}
+}
+@media (max-width:620px){
+  .wrap{padding:0 18px}.row2{grid-template-columns:1fr}
+  .cityopts{grid-template-columns:repeat(2,1fr)}.catopts{grid-template-columns:1fr}
+  .grid,.sim{grid-template-columns:1fr}.dstats{grid-template-columns:1fr 1fr}
+  .istats{gap:20px}.istats b{font-size:26px}.dots{display:none}
+  .citystrip{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ INTRO ============ -->
+<div id="v-intro" class="view">
+  <div class="intro">
+    <div id="slides"></div>
+    <div class="intro-nav"><div class="wrap">
+      <div class="logo"><i><svg width="20" height="20" viewBox="0 0 24 24"><path d="M3 18 L9.5 9 L13 14 L15.5 11 L21 18 Z" fill="var(--primary)"/><circle cx="17" cy="6.5" r="2.2" fill="var(--sun)"/></svg></i>EscapePlan</div>
+      <a class="btn btn-g" href="#/rencana" style="padding:10px 18px;font-size:14px">Mulai rencanakan</a>
+    </div></div>
+    <div class="intro-body"><div class="wrap">
+      <h1>Liburan seru,<br>kantong tetap aman.</h1>
+      <p>Ceritakan gaya liburan dan budget tiketmu. EscapePlan mencarikan destinasi yang pas di Jakarta, Bandung, Yogyakarta, Semarang, dan Surabaya, lengkap dengan paket trip siap pakai.</p>
+      <div class="cta"><a class="btn btn-a" href="#/rencana">Mulai rencanakan liburan</a><a class="btn btn-g" href="#cara" id="toHow">Lihat cara kerja</a></div>
+    </div></div>
+    <div class="intro-foot"><div class="wrap">
+      <div class="istats"><div><b>437</b><span>destinasi</span></div><div><b>5</b><span>kota</span></div><div><b>8</b><span>gaya liburan</span></div></div>
+      <div class="dots"><span class="caption" id="cap"></span><span id="dots" style="display:flex;gap:8px"></span></div>
+    </div></div>
+  </div>
+  <section class="how" id="cara"><div class="wrap">
+    <h2 class="h2">Tiga langkah, tanpa ribet</h2>
+    <p class="lead">Kamu tidak perlu tahu semua tempat wisata di kota tujuan. Cukup jawab beberapa pertanyaan.</p>
+    <div class="howgrid">
+      <div class="howcard"><div class="n">1</div><h3>Isi preferensimu</h3><p>Kota tujuan, gaya liburan, kisaran harga tiket, jumlah orang, dan budget.</p></div>
+      <div class="howcard"><div class="n">2</div><h3>Kami carikan yang pas</h3><p>Pilihanmu dicocokkan dengan 437 destinasi, lalu diurutkan dari yang paling sesuai dengan gaya dan budgetmu.</p></div>
+      <div class="howcard"><div class="n">3</div><h3>Pilih paket trip</h3><p>Tiga paket otomatis yang muat di budget: hemat, seimbang, atau rating terbaik. Bisa juga susun sendiri.</p></div>
+    </div>
+    <div class="citystrip" id="strip"></div>
+    <div class="band"><div><h3>Siap cari destinasi?</h3><p>Isi preferensimu, lalu dapatkan rekomendasi dan paket trip yang muat di budgetmu.</p></div><a class="btn btn-a" href="#/rencana">Mulai sekarang</a></div>
+  </div></section>
+  <footer class="foot"><div class="wrap">
+    <div><b>EscapePlan</b>Rekomendasi destinasi wisata dan paket trip sesuai budget tiket. Dibuat sebagai proyek tugas.<br><button type="button" id="aboutModel">Tentang model dan segmen data ↗</button></div>
+    <div><b>Data</b>Indonesia Tourism Destination (Kaggle). Harga dan rating mengikuti dataset, bisa berbeda dengan kondisi terbaru.</div>
+    <div><b>Foto</b>Wikimedia Commons, lisensi CC BY / CC BY-SA milik masing-masing fotografer.</div>
+  </div></footer>
+</div>
+
+<!-- ============ TOP BAR (app) ============ -->
+<header class="top" id="topbar" style="display:none"><div class="wrap">
+  <a class="logo" href="#/"><i><svg width="20" height="20" viewBox="0 0 24 24"><path d="M3 18 L9.5 9 L13 14 L15.5 11 L21 18 Z" fill="#fff"/><circle cx="17" cy="6.5" r="2.2" fill="var(--sun)"/></svg></i>EscapePlan</a>
+  <div class="steps-mini"><span id="st1">1 · Preferensi</span><span id="st2">2 · Rekomendasi</span><span id="st3">3 · Paket trip</span></div>
+  <a class="btn btn-o" href="#/" style="padding:8px 16px;font-size:14px">Beranda</a>
+</div></header>
+
+<!-- ============ WIZARD ============ -->
+<div id="v-plan" class="view"><div class="wrap"><div class="wiz">
+  <div>
+    <div class="q"><div class="q-h"><div class="n">1</div><div><h2>Mau ke kota mana?</h2><p>Pilih satu kota tujuan.</p></div></div>
+      <div class="cityopts" id="cityOpts"></div><div class="err" id="eCity">Pilih kota tujuan dulu.</div></div>
+    <div class="q"><div class="q-h"><div class="n">2</div><div><h2>Gaya liburan seperti apa?</h2><p>Boleh pilih lebih dari satu. Paket trip akan mencampur semuanya.</p></div><span class="selcount" id="selcount">0 dipilih</span></div>
+      <div class="catopts" id="catOpts"></div><div class="err" id="eCat">Pilih minimal satu gaya liburan.</div></div>
+    <div class="q"><div class="q-h"><div class="n">3</div><div><h2>Budget dan preferensi</h2><p>Atur sesuai kantong dan rombonganmu.</p></div></div>
+      <div class="sub-l">Harga tiket per orang <small style="color:var(--muted);font-weight:500">· boleh pilih lebih dari satu</small></div>
+      <div class="chips" id="priceOpts"></div>
+      <div class="sub-l">Seberapa jauh dari pusat kota?</div>
+      <div class="chips" id="distOpts"></div>
+      <div class="sub-l">Rating minimal</div>
+      <div class="chips" id="rateOpts"></div>
+      <div class="row2" style="margin-top:18px">
+        <div><div class="sub-l">Jumlah orang</div><div class="stepper"><button type="button" id="pm" aria-label="Kurangi">−</button><span id="paxV">2</span><button type="button" id="pp" aria-label="Tambah">+</button></div></div>
+        <div><div class="sub-l">Budget total tiket</div><label class="money"><span>Rp</span><input id="budgetIn" inputmode="numeric" value="200.000" aria-label="Budget total tiket"></label><div class="hint">Untuk semua orang, khusus tiket masuk.</div></div>
+      </div>
+    </div>
+  </div>
+  <aside class="sum">
+    <div class="ph"><img id="sumImg" alt=""><b id="sumCity">Pilih kota</b></div>
+    <div class="sum-b">
+      <div class="sum-row"><span>Gaya liburan</span><b id="sumCat">–</b></div>
+      <div class="sum-row"><span>Harga tiket</span><b id="sumPrice">–</b></div>
+      <div class="sum-row"><span>Lokasi</span><b id="sumDist">–</b></div>
+      <div class="sum-row"><span>Rombongan</span><b id="sumPax">–</b></div>
+      <div class="live" id="live">Pilih kota dan gaya liburan untuk melihat jumlah destinasi yang cocok.</div>
+      <button class="btn btn-p" id="go" type="button">Cari rekomendasi</button>
+    </div>
+  </aside>
+</div></div></div>
+
+<!-- ============ RESULTS ============ -->
+<div id="v-hasil" class="view">
+  <div class="rhead"><img id="rImg" alt=""><div class="wrap">
+    <small>Rekomendasi untukmu di</small><h1 id="rCity"></h1>
+    <div class="qchips" id="qchips"></div>
+  </div></div>
+  <div class="wrap">
+    <div class="segb" id="segb"></div>
+    <div class="tools">
+      <div class="count" id="rcount"></div>
+      <select class="sel" id="sortSel" aria-label="Urutkan"><option value="match">Paling cocok</option><option value="rating">Rating tertinggi</option><option value="cheap">Termurah</option><option value="near">Terdekat dari pusat</option></select>
+      <div class="seg-t"><button type="button" class="on" data-v="grid">Kartu</button><button type="button" data-v="map">Peta</button></div>
+    </div>
+    <div class="rlayout">
+      <div><div class="catf" id="catf"></div><div class="grid" id="grid"></div><div id="rmap" style="display:none"></div></div>
+      <aside class="side">
+        <div class="tabs"><button type="button" class="on" data-t="pkg">Pilih paket</button><button type="button" data-t="mine">Tripku (<span id="mineN">0</span>)</button></div>
+        <div class="sideb" id="sideb"></div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- loading -->
+<div class="loading" id="loading"><div class="lbox"><h3>Mencarikan destinasi…</h3>
+  <div class="lstep" data-i="0"><i></i>Membaca preferensimu</div>
+  <div class="lstep" data-i="1"><i></i>Mencocokkan dengan gaya wisatamu</div>
+  <div class="lstep" data-i="2"><i></i>Menyusun paket sesuai budget</div>
+</div></div>
+
+<!-- drawer -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Detail destinasi"><div class="dscroll" id="dscroll"></div><div class="dfoot" id="dfoot"></div></aside>
+
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const W=(p,s)=>{const [repo,...rest]=p.split("/");return `https://upload.wikimedia.org/wikipedia/${repo}/thumb/${rest.join("/")}/${s}px-${rest[rest.length-1]}`};
+const P={kawahputih:"commons/b/b6/A_view_of_Kawah_Putih_%28White_Crater_Lake%29_-_Bandung%2C_Indonesia%2C_2022-04-22.jpg",kawahputih2:"commons/6/67/Kawah_Putih_Ciwidey.jpg",tebing2:"commons/b/b0/Tebing_Keraton_07.jpg",patenggang:"commons/e/ec/Situ_Patenggang_2.jpg",patenggang2:"commons/b/b4/Situ_Patenggang_3.jpg",tangkuban:"commons/d/dd/Tangkuban_Prahu.jpg",kaki:"commons/d/db/KAKI_GUNUNG_TANGKUBAN_PERAHU.jpg",prambanan:"commons/7/72/Prambanan_temple%2C_Central_Java%2C_Indonesia%2C_20220818_1311_9139.jpg",prambanan2:"commons/f/f8/Yogyakarta_Indonesia_Prambanan-temple-complex-24.jpg",lawangsewu:"commons/9/92/Lawang_Sewu_Semarang_Indonesia_1.jpg",monas:"en/a/a2/Jakarta_Indonesia_National-Monument-02.jpg",bundaran:"commons/9/9b/Bundaran_Hotel_Indonesia_%282025%29_%28cropped%29.jpg",suramadu:"en/3/34/Suramadu_Bridge_1_edited.JPG",tugupahlawan:"commons/7/7e/Tugu_Pahlawan_Surabaya_Jawa_Timur.jpg",istiqlal:"commons/b/bd/Masjid_Istiqlal.jpg",mosquecj:"en/b/b4/Great_Mosque_of_Central_Java%2C_aerial_view.jpg",sampookong:"commons/8/81/Sam_Po_Kong_Temple_Semarang_Indonesia.jpg",dufan:"commons/b/b6/Ferris_wheel_Dufan_Ancol_Jakarta.jpg",halilintar:"commons/9/95/Halilintar_Dufan_rollercoaster_at_Ancol.jpg",kotatua:"commons/4/44/Batavia_City_Hall_%28Jakarta_History_Museum%29_Fatahillah_Square_%282025%29_-_img_01.jpg",kraton:"commons/6/69/Jogja_-_Kraton_Yogyakarta_-_Donopratono_gate_%282025%29_-_img_02.jpg",tamansari:"commons/e/e0/Tower_in_Taman_Sari%2C_2014-05-19.jpg",gedungsate:"commons/4/4c/Gedung_Sate_Oktober_2024_-_Rahmatdenas.jpg",parangtritis:"commons/b/bb/Parangtritis_Beach_2011_4.JPG",seribu:"commons/d/df/Kepulauan_Seribu_Utara.JPG",ancol:"commons/9/92/Festival_beach_Ancol_Jakarta.jpg",karimun:"commons/5/5d/FishingKarimun.jpg",ragunan:"commons/7/78/Ragunan_Zoo_Gate.jpg",grandindo:"en/d/d7/Grand_Indonesia_Mall.jpg",malioboro:"commons/f/f0/Malioboro_Street%2C_Yogyakarta.JPG",tugujogja:"commons/b/b8/Jogja_-_Tugu_Monument_%282025%29_-_img_06.jpg"};
+const SMALL=new Set(["sampookong","karimun"]);
+const BY_NAME=[["Kawah Putih","kawahputih"],["Situ Patenggang","patenggang"],["Tangkuban","tangkuban"],["Gedung Sate","gedungsate"],["Monumen Nasional","monas"],["Kota Tua","kotatua"],["Dunia Fantasi","dufan"],["Istiqlal","istiqlal"],["Lawang Sewu","lawangsewu"],["Sam Poo Kong","sampookong"],["Taman Sari","tamansari"],["Keraton Yogyakarta","kraton"],["Malioboro","malioboro"],["Parangtritis","parangtritis"],["Tugu Pahlawan","tugupahlawan"],["Ragunan","ragunan"],["Grand Indonesia","grandindo"],["Prambanan","prambanan"],["Ancol","ancol"],["Seribu","seribu"],["Karimun","karimun"]];
+const POOL={"Cagar Alam":["tebing2","kaki","patenggang2","kawahputih2","tangkuban","patenggang"],"Bahari":["parangtritis","seribu","karimun","ancol"],"Budaya":["kotatua","kraton","lawangsewu","gedungsate","tamansari","prambanan2","tugujogja","tugupahlawan"],"Taman Hiburan":["dufan","halilintar","ragunan"],"Tempat Ibadah":["istiqlal","mosquecj","sampookong"],"Pusat Perbelanjaan":["grandindo","malioboro"]};
+const ownKey=d=>(BY_NAME.find(([n])=>d.n.toLowerCase().includes(n.toLowerCase()))||[])[1];
+const photo=(d,s=960)=>{const k=ownKey(d)||POOL[d.c][d.id%POOL[d.c].length];return W(P[k],SMALL.has(k)?960:s)};
+const CITY={Bandung:{img:"kaki"},Yogyakarta:{img:"prambanan"},Jakarta:{img:"bundaran"},Semarang:{img:"lawangsewu"},Surabaya:{img:"suramadu"}};
+const CITIES=Object.keys(CITY);
+const CATS=[["Cagar Alam","Alam","Gunung, danau, curug","tebing2"],["Budaya","Budaya dan sejarah","Museum, candi, keraton","kraton"],["Bahari","Pantai dan laut","Pantai, pulau, dermaga","seribu"],["Taman Hiburan","Taman hiburan","Wahana, kebun binatang","dufan"],["Tempat Ibadah","Wisata religi","Masjid, gereja, klenteng","istiqlal"],["Pusat Perbelanjaan","Belanja dan kuliner","Pasar, mal, kawasan kuliner","malioboro"]];
+const CATL=Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
+const PR=[["gratis","Gratis",0,0,0],["10","Di bawah Rp10rb",1,9999,9999],["25","Rp10–25rb",10000,25000,25000],["50","Rp25–50rb",25001,50000,50000],["100","Rp50–100rb",50001,100000,100000],["max","Di atas Rp100rb",100001,1e12,250000]];
+const DIST=[["bebas","Bebas",null],["dekat","Dekat (<5 km)",3],["sedang","Sedang (5–15 km)",10],["jauh","Pinggiran (>15 km)",35]];
+const RATE=[["0","Semua"],["4","4,0+"],["4.5","4,5+"]];
+const PAY=__EP_PAYLOAD__;
+const D=PAY.rows, CL=PAY.clusters, CB=PAY.combos;
+const $=id=>document.getElementById(id);
+const rp=n=>n===0?"Gratis":"Rp"+Math.round(n).toLocaleString("id-ID");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* state */
+const S={city:null,cats:new Set(),prices:new Set(["gratis","10","25"]),dist:"bebas",rate:"4",pax:2,budget:200000};
+let RES=null, trip=new Set(), sideTab="pkg", catF="all", view="grid", rmap, rlayer, dmap;
+
+/* ---------- intro ---------- */
+const SL=[["prambanan","Candi Prambanan, Yogyakarta"],["kaki","Kaki Gunung Tangkuban Perahu, Bandung"],["seribu","Kepulauan Seribu, Jakarta"]];
+$("slides").innerHTML=SL.map((s,i)=>`<div class="slide ${i?"":"on"}"><img src="${W(P[s[0]],1920)}" alt="${s[1]}"></div>`).join("");
+$("dots").innerHTML=SL.map((s,i)=>`<button type="button" class="${i?"":"on"}" data-s="${i}" aria-label="Foto ${i+1}"></button>`).join("");
+let si=0;const showSlide=i=>{si=i;document.querySelectorAll(".slide").forEach((e,j)=>{e.classList.toggle("on",j===i);if(j===i){const im=e.firstChild;im.style.animation="none";im.offsetWidth;im.style.animation=""}});document.querySelectorAll("#dots button").forEach((e,j)=>e.classList.toggle("on",j===i));$("cap").textContent="Foto: "+SL[i][1]};
+showSlide(0);setInterval(()=>{if($("v-intro").classList.contains("on"))showSlide((si+1)%SL.length)},6000);
+$("dots").onclick=e=>{const b=e.target.closest("[data-s]");if(b)showSlide(+b.dataset.s)};
+$("toHow").onclick=e=>{e.preventDefault();$("cara").scrollIntoView({behavior:"smooth"})};
+$("strip").innerHTML=CITIES.map(c=>{const a=D.filter(d=>d.k===c);return `<a class="cs" href="#/rencana" data-pick="${c}"><img src="${W(P[CITY[c].img],960)}" alt="${c}" loading="lazy"><div><b>${c}</b><span>${a.length} destinasi, ${a.filter(d=>d.p===0).length} gratis</span></div></a>`}).join("");
+$("strip").onclick=e=>{const a=e.target.closest("[data-pick]");if(a){S.city=a.dataset.pick}};
+
+/* ---------- wizard ---------- */
+function drawWizard(){
+  $("cityOpts").innerHTML=CITIES.map(c=>`<button type="button" class="copt ${S.city===c?"on":""}" data-c="${c}"><img src="${W(P[CITY[c].img],960)}" alt=""><span>${c}</span></button>`).join("");
+  $("catOpts").innerHTML=CATS.map(c=>`<button type="button" class="cat ${S.cats.has(c[0])?"on":""}" aria-pressed="${S.cats.has(c[0])}" data-k="${c[0]}"><img src="${W(P[c[3]],960)}" alt=""><span><b>${c[1]}</b><small>${c[2]}</small></span></button>`).join("");
+  $("priceOpts").innerHTML=PR.map(p=>`<button type="button" class="chip ${S.prices.has(p[0])?"on":""}" data-p="${p[0]}">${p[1]}</button>`).join("");
+  $("distOpts").innerHTML=DIST.map(p=>`<button type="button" class="chip ${S.dist===p[0]?"on":""}" data-d="${p[0]}">${p[1]}</button>`).join("");
+  $("rateOpts").innerHTML=RATE.map(p=>`<button type="button" class="chip ${S.rate===p[0]?"on":""}" data-r="${p[0]}">${p[1]}</button>`).join("");
+  $("paxV").textContent=S.pax;
+  $("sumImg").src=W(P[S.city?CITY[S.city].img:"prambanan"],960);$("sumCity").textContent=S.city||"Pilih kota";
+  $("sumCat").textContent=S.cats.size?[...S.cats].map(k=>CATL[k]).join(", "):"–";$("selcount").textContent=S.cats.size+" dipilih";
+  $("sumPrice").textContent=S.prices.size?PR.filter(p=>S.prices.has(p[0])).map(p=>p[1]).join(", "):"Semua harga";
+  $("sumDist").textContent=DIST.find(d=>d[0]===S.dist)[1];
+  $("sumPax").textContent=`${S.pax} orang, budget ${rp(S.budget)}`;
+  $("live").innerHTML=S.city&&S.cats.size?`<b>${match().length}</b> destinasi dari ${S.cats.size} gaya liburan di ${S.city} cocok dengan pilihan ini.`:"Pilih kota dan gaya liburan untuk melihat jumlah destinasi yang cocok.";
+}
+function priceOk(p){if(!S.prices.size)return true;return PR.some(r=>S.prices.has(r[0])&&p>=r[2]&&p<=r[3])}
+function match(){return D.filter(d=>d.k===S.city&&S.cats.has(d.c)&&priceOk(d.p)&&d.r>=+S.rate)}
+$("cityOpts").onclick=e=>{const b=e.target.closest("[data-c]");if(b){S.city=b.dataset.c;$("eCity").classList.remove("on");drawWizard()}};
+$("catOpts").onclick=e=>{const b=e.target.closest("[data-k]");if(b){const k=b.dataset.k;S.cats.has(k)?S.cats.delete(k):S.cats.add(k);$("eCat").classList.remove("on");drawWizard()}};
+$("priceOpts").onclick=e=>{const b=e.target.closest("[data-p]");if(b){S.prices.has(b.dataset.p)?S.prices.delete(b.dataset.p):S.prices.add(b.dataset.p);drawWizard()}};
+$("distOpts").onclick=e=>{const b=e.target.closest("[data-d]");if(b){S.dist=b.dataset.d;drawWizard()}};
+$("rateOpts").onclick=e=>{const b=e.target.closest("[data-r]");if(b){S.rate=b.dataset.r;drawWizard()}};
+$("pm").onclick=()=>{S.pax=Math.max(1,S.pax-1);drawWizard()};$("pp").onclick=()=>{S.pax=Math.min(30,S.pax+1);drawWizard()};
+$("budgetIn").oninput=e=>{const v=e.target.value.replace(/\D/g,"");S.budget=+v||0;e.target.value=v?(+v).toLocaleString("id-ID"):"";drawWizard()};
+$("go").onclick=()=>{
+  let ok=true;if(!S.city){$("eCity").classList.add("on");ok=false}if(!S.cats.size){$("eCat").classList.add("on");ok=false}
+  if(!ok){(S.city?$("eCat"):$("eCity")).closest(".q").scrollIntoView({behavior:"smooth",block:"center"});return}
+  const L=$("loading");L.classList.add("on");const st=[...L.querySelectorAll(".lstep")];st.forEach(s=>s.className="lstep");
+  st.forEach((s,i)=>{setTimeout(()=>{if(i)st[i-1].className="lstep done";s.className="lstep run"},i*550)});
+  setTimeout(()=>{st[2].className="lstep done";compute();setTimeout(()=>{L.classList.remove("on");location.hash="#/hasil"},250)},1700);
+};
+
+/* ---------- recommend ---------- */
+function compute(){
+  /* Harga untuk model = batas atas rentang tertinggi yang dipilih (sama dengan recommender.py). */
+  const tp=Math.max(...(S.prices.size?PR.filter(p=>S.prices.has(p[0])).map(p=>p[4]):[50000]));
+  const tj=DIST.find(d=>d[0]===S.dist)[2];
+  let a=match();
+  if(tj!==null){const lo={3:0,10:5,35:15}[tj],hi={3:5,10:15,35:1e9}[tj];const f=a.filter(d=>d.j>=lo&&d.j<hi);if(f.length>=3)a=f}
+  /* Klaster K-Means per gaya liburan: hasil model.predict yang sudah dihitung di Python. */
+  const segOf={},uv={},segs=[];
+  [...S.cats].forEach(c=>{const cb=CB[`${c}|${tp}|${S.dist}`];segOf[c]=cb.cl;uv[c]=cb.x;
+    let g=segs.find(s=>s.cl===cb.cl);if(!g){g={cl:cb.cl,cats:[]};segs.push(g)}g.cats.push(c)});
+  /* Skor = 60% rating + 40% kemiripan fitur (jarak Euclidean di ruang fitur model). */
+  const fd=d=>Math.hypot(...d.x.map((v,i)=>v-uv[d.c][i]));
+  const mx=Math.max(1e-9,...a.map(fd));
+  a.forEach(d=>{d._in=d.cl===segOf[d.c];d._s=+(0.6*(d.r-3)/2+0.4*(1-fd(d)/mx)).toFixed(3)});
+  /* Anggota klaster yang diprediksi didahulukan, lalu destinasi mirip dari klaster lain. */
+  RES={list:interleave(a,(x,y)=>(y._in-x._in)||(y._s-x._s)),segOf,segs:segs.filter(g=>a.some(d=>g.cats.includes(d.c))),tp,tj};
+  trip=new Set();sideTab="pkg";catF="all";
+}
+function interleave(a,cmp){const g={};a.forEach(d=>(g[d.c]=g[d.c]||[]).push(d));const L=Object.values(g).map(x=>x.sort(cmp));const out=[];let i=0;while(out.length<a.length){L.forEach(l=>{if(l[i])out.push(l[i])});i++}return out}
+function reasons(d){const r=[];r.push(d.p===0?"Gratis":"Tiket "+rp(d.p));
+  if(RES.tj!==null){const lo={3:0,10:5,35:15}[RES.tj],hi={3:5,10:15,35:1e9}[RES.tj];if(d.j>=lo&&d.j<hi)r.push("Lokasi sesuai")}
+  if(d.r>=4.5)r.push("Rating tinggi");if(d._in)r.push("Sesuai gayamu");return r}
+const cardH=(d,i,small)=>`<article class="card" data-open="${d.id}"><div class="ph"><img src="${photo(d)}" alt="${esc(d.n)}" loading="lazy"><span class="price ${d.p===0?"free":""}">${rp(d.p)}</span>${i!=null&&i<3?`<span class="rank">Top ${i+1}</span>`:""}${ownKey(d)?"":`<span class="illus">Foto ilustrasi</span>`}</div>
+  <div class="cb"><h4>${esc(d.n)}</h4><div class="meta">${esc(CATL[d.c])} · <span class="stars">★ ${d.r.toFixed(1)}</span> · ±${Math.round(d.j)} km</div>
+  ${small?"":`<div class="why">${reasons(d).map(x=>`<span>${x}</span>`).join("")}</div><button class="add ${trip.has(d.id)?"on":""}" type="button" data-add="${d.id}">${trip.has(d.id)?"✓ Ada di rencana":"+ Tambah ke rencana"}</button>`}</div></article>`;
+
+function drawResults(){
+  if(!RES){location.hash="#/rencana";return}
+  $("rImg").src=W(P[CITY[S.city].img],1920);$("rCity").textContent=S.city;
+  $("qchips").innerHTML=[[...S.cats].map(k=>CATL[k]).join(" + "),$("sumPrice").textContent,DIST.find(d=>d[0]===S.dist)[1],"Rating "+RATE.find(r=>r[0]===S.rate)[1],S.pax+" orang"].map(x=>`<span>${esc(x)}</span>`).join("")+`<button type="button" onclick="location.hash='#/rencana'">Ubah pencarian</button>`;
+  $("segb").innerHTML=!RES.segs.length?`<div><b>Belum ada destinasi yang cocok</b><p>Coba tambah rentang harga tiket atau turunkan rating minimal.</p></div>`:
+    RES.segs.length===1?`<div><b>Gaya tripmu: ${esc(CL[RES.segs[0].cl].label)}</b><p>${esc(CL[RES.segs[0].cl].desc)}</p></div>`:
+    `<div><b>Tripmu memadukan ${RES.segs.length} gaya wisata</b><p>Rekomendasi diambil dari setiap gaya, lalu dicampur supaya tripmu bervariasi.</p><div class="segs-l">${RES.segs.map(s=>`<span title="${esc(CL[s.cl].desc)}">${esc(CL[s.cl].label)} · ${s.cats.map(c=>CATL[c]).join(", ")}</span>`).join("")}</div></div>`;
+  const cc={};RES.list.forEach(d=>cc[d.c]=(cc[d.c]||0)+1);
+  $("catf").innerHTML=S.cats.size>1?`<button type="button" data-cf="all" class="${catF==="all"?"on":""}">Semua (${RES.list.length})</button>`+[...S.cats].map(c=>`<button type="button" data-cf="${c}" class="${catF===c?"on":""}">${CATL[c]} (${cc[c]||0})</button>`).join(""):"";
+  const a=sorted();
+  $("rcount").innerHTML=`<b>${a.length}</b> destinasi direkomendasikan`;
+  $("grid").innerHTML=a.map((d,i)=>cardH(d,$("sortSel").value==="match"&&catF==="all"?i:null)).join("")||`<p class="empty">Tidak ada destinasi untuk kombinasi ini.</p>`;
+  $("grid").style.display=view==="grid"?"grid":"none";$("rmap").style.display=view==="map"?"block":"none";
+  if(view==="map")drawRMap(a);
+  drawSide();
+}
+function sorted(){const s=$("sortSel").value,a=RES.list.filter(d=>catF==="all"||d.c===catF);
+  if(s==="rating")a.sort((x,y)=>y.r-x.r);if(s==="cheap")a.sort((x,y)=>x.p-y.p||y.r-x.r);if(s==="near")a.sort((x,y)=>x.j-y.j);return a}
+$("sortSel").onchange=drawResults;
+$("catf").onclick=e=>{const b=e.target.closest("[data-cf]");if(b){catF=b.dataset.cf;drawResults()}};
+document.querySelector(".seg-t").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;view=b.dataset.v;document.querySelectorAll(".seg-t button").forEach(x=>x.classList.toggle("on",x===b));drawResults()};
+function drawRMap(a){if(!window.L)return;if(!rmap){rmap=L.map("rmap",{scrollWheelZoom:false});L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap contributors",maxZoom:19}).addTo(rmap)}
+  if(rlayer)rlayer.remove();rlayer=L.layerGroup().addTo(rmap);
+  const c=getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+  const pts=a.map(d=>{L.circleMarker([d.la,d.lo],{radius:trip.has(d.id)?10:7,color:"#fff",weight:2,fillColor:trip.has(d.id)?"#FFC542":c,fillOpacity:1}).bindTooltip(`${d.n} · ${rp(d.p)}`).on("click",()=>openDetail(d.id)).addTo(rlayer);return[d.la,d.lo]});
+  setTimeout(()=>{rmap.invalidateSize();if(pts.length)rmap.fitBounds(pts,{padding:[30,30],maxZoom:13})},60)}
+
+/* ---------- packages ---------- */
+function packages(){
+  const a=RES.list, g=(cmp,mx)=>{const order=interleave(a,cmp);const pick=[];let t=0;for(const d of order){const c=d.p*S.pax;if(t+c<=S.budget&&pick.length<mx){pick.push(d);t+=c}}return{pick,t}};
+  const n=Math.max(1,S.cats.size);
+  return[
+    {k:"seimbang",n:"Paket seimbang",desc:"Skor rekomendasi terbaik dari setiap gaya liburan",...g((x,y)=>(y._in-x._in)||(y._s-x._s),Math.max(4,n)),best:true},
+    {k:"hemat",n:"Paket hemat",desc:"Paling banyak tempat, biaya serendah mungkin",...g((x,y)=>x.p-y.p||y.r-x.r,Math.max(5,n+2))},
+    {k:"rating",n:"Paket rating terbaik",desc:"Tempat dengan rating tertinggi tiap gaya",...g((x,y)=>y.r-x.r||x.p-y.p,Math.max(3,n))}
+  ]}
+const mixH=items=>{const m={};items.forEach(d=>m[d.c]=(m[d.c]||0)+1);return `<div class="mix">${Object.entries(m).map(([c,k])=>`<span>${CATL[c]} ${k}</span>`).join("")}</div>`};
+function drawSide(){
+  $("mineN").textContent=trip.size;
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===sideTab));
+  const bud=`<div class="bud"><span>Budget tiket<br><b>${rp(S.budget)}</b></span><span style="text-align:right">Rombongan<br><b>${S.pax} orang</b></span></div>`;
+  if(sideTab==="pkg"){
+    $("sideb").innerHTML=bud+packages().map(p=>`<div class="pkg ${p.best?"best":""}"><div class="pkg-h"><b>${p.n}</b>${p.best?"<em>Disarankan</em>":""}</div><p>${p.desc}</p>${p.pick.length?mixH(p.pick):""}
+      ${p.pick.length?`<ol>${p.pick.map(d=>`<li>${esc(d.n)} <span style="color:var(--muted)">· ${rp(d.p)}</span></li>`).join("")}</ol>`:`<div class="empty">Budget belum cukup untuk paket ini.</div>`}
+      <div class="pkg-f"><div>Total ${p.pick.length} tempat<b>${p.t?rp(p.t):"Rp0"}</b>sisa ${rp(Math.max(0,S.budget-p.t)).replace("Gratis","Rp0")}</div>${p.pick.length?`<button type="button" data-use="${p.k}">Pakai paket ini</button>`:""}</div></div>`).join("")+
+      `<div class="pkg custom"><div class="pkg-h"><b>Susun sendiri</b></div><p>Pilih tempat favoritmu dari daftar rekomendasi. Total dan sisa budget dihitung otomatis.</p><div class="pkg-f"><div>${trip.size?trip.size+" tempat dipilih":"Mulai dari nol"}</div><button type="button" data-t="mine">${trip.size?"Lanjutkan":"Mulai susun"}</button></div></div>`+
+      `<div class="note">Hanya tiket masuk untuk ${S.pax} orang. Belum termasuk transport, makan, parkir, dan penginapan.</div>`;
+  }else{
+    const items=[...trip].map(id=>D.find(d=>d.id===id)), t=items.reduce((s,d)=>s+d.p*S.pax,0), over=t>S.budget;
+    $("sideb").innerHTML=bud+(items.length?mixH(items):"")+(items.length?items.map(d=>`<div class="mine-i"><span>${esc(d.n)}<br><small>${rp(d.p)} × ${S.pax}</small></span><span><b>${t?rp(d.p*S.pax):"Gratis"}</b> <button type="button" data-add="${d.id}" aria-label="Hapus">✕</button></span></div>`).join(""):`<div class="empty">Belum ada tempat. Tekan "+ Tambah ke rencana" pada kartu destinasi, atau pakai salah satu paket lalu ubah isinya.</div>`)+
+      `<div class="bar ${over?"over":""}"><i style="width:${S.budget?Math.min(100,t/S.budget*100):0}%"></i></div>
+       <div class="tot"><span>Total tiket<b>${t?rp(t):"Rp0"}</b></span><span style="text-align:right">${over?"Lebih dari budget":"Sisa budget"}<b style="color:${over?"var(--danger)":"inherit"}">Rp${Math.abs(S.budget-t).toLocaleString("id-ID")}</b></span></div>
+       <div class="note">Hanya tiket masuk. Belum termasuk transport, makan, parkir, dan penginapan.</div>`+
+      (items.length?`<button class="btn btn-o" type="button" id="dl" style="width:100%;margin-top:12px;padding:10px">Unduh rencana (CSV)</button>`:"");
+  }
+}
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(b){sideTab=b.dataset.t;drawSide()}};
+function toggle(id){trip.has(id)?trip.delete(id):trip.add(id);
+  document.querySelectorAll(`.add[data-add="${id}"]`).forEach(b=>{b.classList.toggle("on",trip.has(id));b.textContent=trip.has(id)?"✓ Ada di rencana":"+ Tambah ke rencana"});
+  drawSide();if(view==="map")drawRMap(sorted());if($("drawer").classList.contains("on"))drawFoot(+$("drawer").dataset.id)}
+document.addEventListener("click",e=>{
+  const tt=e.target.closest("#sideb [data-t]");if(tt){sideTab=tt.dataset.t;drawSide();return}
+  const ad=e.target.closest("[data-add]");if(ad){e.stopPropagation();toggle(+ad.dataset.add);return}
+  const u=e.target.closest("[data-use]");if(u){const p=packages().find(x=>x.k===u.dataset.use);trip=new Set(p.pick.map(d=>d.id));sideTab="mine";drawResults();return}
+  if(e.target.id==="dl"){const items=[...trip].map(id=>D.find(d=>d.id===id));const csv="Nama,Kota,Kategori,Harga per orang,Jumlah orang,Subtotal,Rating\n"+items.map(d=>[`"${d.n}"`,d.k,d.c,d.p,S.pax,d.p*S.pax,d.r].join(",")).join("\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="rencana-trip-escapeplan.csv";a.click();return}
+  const o=e.target.closest("[data-open]");if(o)openDetail(+o.dataset.open);
+});
+
+/* ---------- detail drawer ---------- */
+function openDetail(id){
+  const d=D.find(x=>x.id===id), dr=$("drawer");dr.dataset.id=id;
+  const sim=D.filter(x=>x.cl===d.cl&&x.k===d.k&&x.id!==d.id).map(x=>[x,Math.abs(Math.log1p(x.p)-Math.log1p(d.p))/12+Math.abs(x.j-d.j)/40-(x.r-4)/10]).sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>x[0]);
+  const long=d.d.length>600;
+  $("dscroll").innerHTML=`<div class="dph"><img src="${photo(d,1280)}" alt="${esc(d.n)}">${ownKey(d)?"":`<span class="illus" style="left:16px;bottom:12px">Foto ilustrasi kategori ${esc(CATL[d.c].toLowerCase())}</span>`}<button class="dclose" type="button" id="dclose" aria-label="Tutup">✕</button></div>
+  <div class="dbody"><div class="dtags"><span>${esc(CATL[d.c])}</span><span>${d.k}</span><span>${esc(CL[d.cl].label)}</span></div>
+  <h2>${esc(d.n)}</h2>
+  <div class="dstats"><div><span>Tiket per orang</span><b>${rp(d.p)}</b></div><div><span>Rating</span><b class="stars">★ ${d.r.toFixed(1)}</b></div><div><span>Dari pusat kota</span><b>±${d.j} km</b></div><div><span>Untuk ${S.pax} orang</span><b>${rp(d.p*S.pax)}</b></div></div>
+  ${RES?`<h3>Kenapa direkomendasikan</h3><ul class="reasons">${reasons(d).map(r=>`<li>${r}</li>`).join("")}</ul>`:""}
+  <h3>Tentang tempat ini</h3><div class="ddesc" id="ddesc">${esc(long?d.d.slice(0,600)+"…":d.d)}</div>${long?`<button class="more-t" type="button" id="moreT">Baca selengkapnya</button>`:""}
+  <h3>Lokasi</h3><div id="dmap"></div><div class="coord"><span>${d.la.toFixed(4)}, ${d.lo.toFixed(4)}</span><a href="https://www.google.com/maps/search/?api=1&query=${d.la},${d.lo}" target="_blank" rel="noopener">Buka di Google Maps ↗</a></div>
+  ${sim.length?`<h3>Destinasi serupa di ${d.k}</h3><div class="sim">${sim.map(x=>cardH(x,null,true)).join("")}</div>`:""}
+  <p style="font-size:12px;color:var(--muted);margin-top:22px">Harga, rating, dan deskripsi dari dataset Indonesia Tourism Destination (Kaggle). Cek kembali sebelum berangkat.</p></div>`;
+  drawFoot(id);
+  if(long)$("moreT").onclick=()=>{$("ddesc").textContent=d.d;$("moreT").remove()};
+  $("dclose").onclick=closeDetail;
+  dr.classList.add("on");$("scrim").classList.add("on");$("dscroll").scrollTop=0;
+  setTimeout(()=>{if(!window.L)return;if(dmap)dmap.remove();dmap=L.map("dmap",{scrollWheelZoom:false,zoomControl:false}).setView([d.la,d.lo],14);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap contributors",maxZoom:19}).addTo(dmap);
+    L.circleMarker([d.la,d.lo],{radius:10,color:"#fff",weight:3,fillColor:getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(),fillOpacity:1}).addTo(dmap);setTimeout(()=>dmap.invalidateSize(),200)},320);
+}
+function drawFoot(id){const d=D.find(x=>x.id===id);$("dfoot").innerHTML=`<div><small>Tiket ${S.pax} orang</small><b>${rp(d.p*S.pax)}</b></div>${RES?`<button class="btn btn-p add ${trip.has(id)?"on":""}" data-add="${id}" type="button" style="border:0">${trip.has(id)?"✓ Ada di rencana":"+ Tambah ke rencana"}</button>`:""}`}
+function closeDetail(){$("drawer").classList.remove("on");$("scrim").classList.remove("on");}
+$("scrim").onclick=closeDetail;addEventListener("keydown",e=>{if(e.key==="Escape")closeDetail()});
+
+/* ---------- router ---------- */
+function route(){
+  const h=location.hash||"#/";const v=h.startsWith("#/rencana")?"plan":h.startsWith("#/hasil")?"hasil":"intro";
+  ["intro","plan","hasil"].forEach(x=>$("v-"+x).classList.toggle("on",x===v));
+  $("topbar").style.display=v==="intro"?"none":"block";
+  $("st1").classList.toggle("on",v==="plan");$("st2").classList.toggle("on",v==="hasil");$("st3").classList.toggle("on",v==="hasil"&&trip.size>0);
+  closeDetail();window.scrollTo(0,0);
+  if(v==="plan")drawWizard();if(v==="hasil")drawResults();
+}
+addEventListener("hashchange",route);route();
+/* Halaman "Tentang model" adalah halaman Streamlit terpisah (grafik segmen klaster). */
+$("aboutModel").onclick=()=>{let base;try{base=window.parent.location.origin+"/"}catch(e){base="/"}window.open(base+"tentang-model","_blank","noopener")};
+
+</script>
+</body>
+</html>
